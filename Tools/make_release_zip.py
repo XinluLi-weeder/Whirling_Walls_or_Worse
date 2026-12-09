@@ -7,7 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(__file__).resolve().parents[1]
 import argparse
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--version', default='v0.3.0')
+parser.add_argument('--version', default='v0.4.0')
 version = parser.parse_args().version
 package = root / "Releases" / version / "Windows"
 output = root / "Releases" / f"RoomShiftDemo-Windows-UE5.7-{version}.zip"
@@ -15,7 +15,7 @@ if not (package / "RoomShiftDemo.exe").is_file():
     raise SystemExit(f"Packaged executable missing: {package / 'RoomShiftDemo.exe'}")
 
 with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
-    archive.write(root / "Documentation" / "WindowsPlaytest-v0.3.0.md", "RoomShiftDemo-Windows/玩法说明.txt")
+    archive.write(root / "Documentation" / f"WindowsPlaytest-{version}.md", "RoomShiftDemo-Windows/玩法说明.txt")
     for path in sorted(package.rglob("*")):
         if not path.is_file() or path.suffix.lower() == ".pdb" or "Saved" in path.relative_to(package).parts:
             continue

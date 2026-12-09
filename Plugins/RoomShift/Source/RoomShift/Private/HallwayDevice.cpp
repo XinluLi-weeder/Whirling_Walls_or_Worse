@@ -17,6 +17,9 @@ void AHallwayPuzzle::PollDevice()
         const int64 Seq=static_cast<int64>(SeqD);FString Status=TEXT("invalid");bool Accepted=false;
         FString RunId;O->TryGetStringField(TEXT("run_id"),RunId);
         if(Cmd==TEXT("status"))Status=TEXT("ok");
+        // A retried diagnostic click must not turn two tutorial pages or toggle twice.
+        else if(Cmd==TEXT("ui")&&!RunId.IsEmpty()&&RunId!=DeviceRunId)Status=TEXT("stale_run");
+        else if(Cmd==TEXT("ui")&&DeviceSequences.Contains(Session)&&Seq<=DeviceSequences[Session])Status=TEXT("duplicate");
         else if(Cmd==TEXT("ui"))
         {
             FString Action;O->TryGetStringField(TEXT("action"),Action);
@@ -34,6 +37,7 @@ void AHallwayPuzzle::PollDevice()
             }
             else if(Action==TEXT("screenshot")){FScreenshotRequest::RequestScreenshot(TEXT("RoomShiftQA"),true,true);Status=TEXT("ok");}
 #endif
+            if(Status==TEXT("ok")){if(DeviceSequences.Num()>32)DeviceSequences.Empty();DeviceSequences.Add(Session,Seq);}
         }
         else if(!RunId.IsEmpty()&&RunId!=DeviceRunId)Status=TEXT("stale_run");
         else if(const int64* Prev=DeviceSequences.Find(Session);Prev&&Seq<=*Prev)Status=TEXT("duplicate");
@@ -77,6 +81,8 @@ void AHallwayPuzzle::PollDevice()
         Reply->SetBoolField(TEXT("game_started"),bGameStarted);
         Reply->SetBoolField(TEXT("menu_open"),bMenuOpen);
         Reply->SetBoolField(TEXT("settings_open"),bSettingsOpen);
+        Reply->SetBoolField(TEXT("tutorial_open"),bTutorialOpen);
+        Reply->SetNumberField(TEXT("tutorial_page"),TutorialPage);
         Reply->SetStringField(TEXT("control_mode"),bPhysicalControl?TEXT("controller"):TEXT("mouse"));
         Reply->SetBoolField(TEXT("controller_online"),ControllerOnline());
         Reply->SetStringField(TEXT("controller_status"),ControllerStatus());

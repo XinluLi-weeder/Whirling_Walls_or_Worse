@@ -1,7 +1,7 @@
-param([string]$Version='v0.3.0',[switch]$Inspect)
+param([string]$Version='v0.4.0',[switch]$Inspect)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-$repo='XinluLi-weeder/AlternativeControll_Workshop'
+$repo='XinluLi-weeder/Whirling_Walls_or_Worse'
 $base="https://api.github.com/repos/$repo"
 $credentialLines="protocol=https`nhost=github.com`n`n" | git -C $root credential fill
 if($LASTEXITCODE -ne 0){throw 'GitHub credentials unavailable'}

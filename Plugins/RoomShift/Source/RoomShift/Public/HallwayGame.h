@@ -73,6 +73,8 @@ public:
     bool bGameStarted=false;
     bool bMenuOpen=true;
     bool bSettingsOpen=false;
+    bool bTutorialOpen=false;
+    int32 TutorialPage=0;
     bool bPhysicalControl=false;
     UFUNCTION(BlueprintCallable) void StartGame();
     UFUNCTION(BlueprintCallable) void SetPhysicalControl(bool Enabled);
@@ -171,6 +173,7 @@ public:
     virtual void DrawHUD() override;
     bool HandleClick(float X,float Y);
 private:
+    void DrawTutorial(const AHallwayPuzzle* P);
     float Scale=1,Left=0,Top=0;
 };
 

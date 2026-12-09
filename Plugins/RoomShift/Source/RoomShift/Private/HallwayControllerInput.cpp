@@ -35,9 +35,9 @@ void AHallwayPuzzle::ResetOSCReference()
 }
 void AHallwayPuzzle::StartGame()
 {
-    bGameStarted=true;bMenuOpen=false;bSettingsOpen=false;ResetOSCReference();++StageEpoch;
+    bGameStarted=true;bMenuOpen=false;bSettingsOpen=false;bTutorialOpen=false;ResetOSCReference();++StageEpoch;
 }
-void AHallwayPuzzle::OpenMenu(){bMenuOpen=true;bSettingsOpen=false;ResetOSCReference();}
+void AHallwayPuzzle::OpenMenu(){bMenuOpen=true;bSettingsOpen=false;bTutorialOpen=false;TutorialPage=0;ResetOSCReference();}
 void AHallwayPuzzle::SetPhysicalControl(bool Enabled)
 {
     bPhysicalControl=Enabled;ResetOSCReference();++StageEpoch;

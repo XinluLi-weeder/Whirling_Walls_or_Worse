@@ -1,16 +1,18 @@
 # Room Shift — 旋转卧室解谜 Demo
 
-## v0.3.0（当前版本）
+## v0.4.0（当前版本）
 
-Windows 玩家请从 [v0.3.0 Release](https://github.com/XinluLi-weeder/AlternativeControll_Workshop/releases/tag/v0.3.0) 下载 `RoomShiftDemo-Windows-UE5.7-v0.3.0.zip`，完整解压后运行 `RoomShiftDemo.exe`。不需要 Unreal Engine 或 Python。
+Windows 玩家请从 [v0.4.0 Release](https://github.com/XinluLi-weeder/Whirling_Walls_or_Worse/releases/tag/v0.4.0) 下载 `RoomShiftDemo-Windows-UE5.7-v0.4.0.zip`，完整解压后运行 `RoomShiftDemo.exe`。不需要 Unreal Engine 或 Python。
 
-入口为 `/Game/Levels/Hallyway1`，本版只玩卧室：旋转四面墙与天花板，逐件拼合床、柜子、桌子、窗户与窗框。启动菜单提供 Start playing、Settings、Quit；游戏中 Esc 返回菜单。Settings 可选择 Mouse + keyboard 或 Physical controller。
+入口为 `/Game/Levels/Hallyway1`，本版只玩卧室：旋转四面墙与天花板，逐件拼合床、柜子、桌子、窗户与窗框。启动菜单提供 Start playing、Settings、Tutorial、Quit；游戏中 Esc 返回菜单。Settings 可选择 Mouse + keyboard 或 Physical controller。
 
 实体模式在游戏内直接接收旧版 `new_rotate.ino` 的 OSC（UDP 8000），检测编码器与 BNO 是否在线，隐藏鼠标操作栏；五个编码器控制 A–E 面，BNO 控制视角，摇晃确认已对齐家具归位。**新版不需要运行旧 Python 桥接，实体模式前请关闭它。** 电脑与 ESP32 仍需处于同一网络，固件目标 IP 必须指向当前电脑。
 
-详细操作、接入要求与运行库说明见 [Windows v0.3.0 操作说明](Documentation/WindowsPlaytest-v0.3.0.md)。公开源码不包含授权第三方原始模型或派生家具网格，GitHub 自动生成的 Source code ZIP 无法直接还原完整卧室；Windows 试玩附件包含已烹制场景。旧版 Release 保留。
+详细操作、接入要求与运行库说明见 [Windows v0.4.0 操作说明](Documentation/WindowsPlaytest-v0.4.0.md)。公开源码不包含授权第三方原始模型或派生家具网格，GitHub 自动生成的 Source code ZIP 无法直接还原完整卧室；Windows 试玩附件包含已烹制场景。旧版 Release 保留。
 
-主要源码：`Plugins/RoomShift/Source/RoomShift/Private/HallwayGame.cpp`（规则）、`HallwayAnimation.cpp`（归位）、`HallwayPresentation.cpp`（场景表现）、`HallwayUI.cpp`（菜单与输入）、`HallwayControllerInput.cpp`（原生 OSC）、`HallwayDevice.cpp`（本机诊断接口）。硬件草图为 `Arduino/new_rotate/new_rotate.ino`，编译前将 `wifi_secrets.h.example` 复制为 `wifi_secrets.h` 并配置本地热点。
+主要源码：`Plugins/RoomShift/Source/RoomShift/Private/HallwayGame.cpp`（规则）、`HallwayAnimation.cpp`（归位）、`HallwayPresentation.cpp`（场景表现）、`HallwayUI.cpp`（菜单与输入）、`HallwayTutorial.cpp`（三页图文教学）、`HallwayControllerInput.cpp`（原生 OSC）、`HallwayDevice.cpp`（本机诊断接口）。硬件草图为 `Arduino/new_rotate/new_rotate.ino`，编译前将 `wifi_secrets.h.example` 复制为 `wifi_secrets.h` 并配置本地热点。
+
+首次开始会显示三页图文 Tutorial：转动与观察、对齐判定、完成拼合。根据当前控制模式显示不同操作图示；F1 或菜单可随时重看。对齐后中央出现金色大字，提示摇晃控制器或按 Space 完成拼合。
 
 ## 历史版本说明
 

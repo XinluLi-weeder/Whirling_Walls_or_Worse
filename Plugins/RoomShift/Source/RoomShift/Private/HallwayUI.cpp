@@ -11,8 +11,10 @@ void AHallwayController::PlayerTick(float Dt)
     Super::PlayerTick(Dt);auto* P=Puzzle();if(!P)return;
     if(WasInputKeyJustPressed(EKeys::Escape))
     {
-        if(P->bMenuOpen&&P->bGameStarted)P->StartGame();else P->OpenMenu();
+        if(P->bTutorialOpen||P->bSettingsOpen)P->OpenMenu();
+        else if(P->bMenuOpen&&P->bGameStarted)P->StartGame();else P->OpenMenu();
     }
+    if(WasInputKeyJustPressed(EKeys::F1)){P->OpenMenu();P->bTutorialOpen=true;}
     if(P->bMenuOpen)
     {
         if(ActiveInputMode!=0){Looking=false;bShowMouseCursor=true;FInputModeGameAndUI Mode;SetInputMode(Mode);ActiveInputMode=0;}
@@ -49,18 +51,19 @@ void AHallwayHUD::DrawHUD()
     if(P->bMenuOpen)
     {
         DrawRect(FLinearColor(.01,.015,.025,.8),0,0,Canvas->SizeX,Canvas->SizeY);
+        if(P->bTutorialOpen){DrawTutorial(P);return;}
         const float X=Canvas->SizeX*.5f-260*Scale,Y=Canvas->SizeY*.5f-190*Scale;
         DrawRect(FLinearColor(.055,.07,.09,.98),X,Y,520*Scale,380*Scale);
         DrawRect(FLinearColor(.75,.58,.36,1),X,Y,520*Scale,3*Scale);
         Text(P->bSettingsOpen?TEXT("CONTROLS"):TEXT("ROOM SHIFT"),X+40*Scale,Y+32*Scale,FLinearColor(.96,.9,.8),1.8f);
         Text(P->bSettingsOpen?TEXT("Choose how to restore the room"):TEXT("Turn the room. Bring the pieces home."),X+40*Scale,Y+76*Scale,FLinearColor(.65,.73,.8),.85f);
-        const FString Labels[]={P->bSettingsOpen?(P->bPhysicalControl?TEXT("Mouse + keyboard"):TEXT("Mouse + keyboard   [selected]")):(P->bGameStarted?TEXT("Resume"):TEXT("Start playing")),P->bSettingsOpen?(P->bPhysicalControl?TEXT("Physical controller   [selected]"):TEXT("Physical controller")):TEXT("Settings"),P->bSettingsOpen?TEXT("Back"):TEXT("Quit")};
+        const FString Labels[]={P->bSettingsOpen?(P->bPhysicalControl?TEXT("Mouse + keyboard"):TEXT("Mouse + keyboard   [selected]")):(P->bGameStarted?TEXT("Resume"):TEXT("Start playing")),P->bSettingsOpen?(P->bPhysicalControl?TEXT("Physical controller   [selected]"):TEXT("Physical controller")):TEXT("Settings"),P->bSettingsOpen?TEXT("Back"):TEXT("Tutorial / How to play"),TEXT("Quit")};
         float MX=0,MY=0;PC->GetMousePosition(MX,MY);
-        for(int32 I=0;I<3;++I)
+        for(int32 I=0;I<(P->bSettingsOpen?3:4);++I)
         {
-            const float BY=Y+(115+58*I)*Scale;
-            const bool Hover=MX>=X+40*Scale&&MX<=X+480*Scale&&MY>=BY&&MY<=BY+46*Scale;
-            DrawRect(Hover?FLinearColor(.23,.31,.32,1):FLinearColor(.12,.17,.2,1),X+40*Scale,BY,440*Scale,46*Scale);
+            const float BY=Y+(105+48*I)*Scale;
+            const bool Hover=MX>=X+40*Scale&&MX<=X+480*Scale&&MY>=BY&&MY<=BY+42*Scale;
+            DrawRect(Hover?FLinearColor(.23,.31,.32,1):FLinearColor(.12,.17,.2,1),X+40*Scale,BY,440*Scale,42*Scale);
             Text(Labels[I],X+56*Scale,BY+13*Scale,FLinearColor(.94,.94,.87),.95f);
         }
         Text(P->ControllerStatus(),X+24*Scale,Y+306*Scale,P->ControllerOnline()?FLinearColor(.5,1,.7):FLinearColor(.9,.77,.52),.65f);
@@ -96,18 +99,39 @@ void AHallwayHUD::DrawHUD()
         }
     }
     if(P->Transitioning)return;
+    const int32 Ready=P->LayoutValid?P->ReadyItem():-1;
+    if(Ready>=0)
+    {
+        // Persistent, non-blocking cue; use the same readiness gate as Assemble().
+        const float Pulse=P->bReducedMotion?0.f:.5f+.5f*FMath::Sin(GetWorld()->GetTimeSeconds()*4.f);
+        const float CX=Canvas->SizeX*.5f,CY=Canvas->SizeY*.47f;
+        const float W=900*Scale;
+        DrawRect(FLinearColor(.025,.035,.045,.86),CX-W*.5f,CY-54*Scale,W,158*Scale);
+        DrawRect(FLinearColor(1,.72,.25),CX-W*.5f,CY-54*Scale,W,3*Scale);
+        auto Centered=[&](const FString& S,float Y,float Size,FLinearColor Color)
+        {
+            float TW=0,TH=0;GetTextSize(S,TW,TH,GEngine->GetMediumFont(),Scale*Size);
+            const float TX=CX-TW*.5f;
+            for(int32 DX=-1;DX<=1;++DX)for(int32 DY=-1;DY<=1;++DY)
+                if(DX||DY)DrawText(S,FLinearColor(.11,.055,.02),TX+DX*2*Scale,Y+DY*2*Scale,GEngine->GetMediumFont(),Scale*Size);
+            DrawText(S,Color,TX,Y,GEngine->GetMediumFont(),Scale*Size);
+        };
+        Centered(FString::Printf(TEXT("%s  -  ALIGNED!"),P->PuzzleItemName(Ready)),CY-35*Scale,1.05f,FLinearColor(1,.94,.75));
+        Centered(P->bPhysicalControl?TEXT("SHAKE TO ASSEMBLE!"):TEXT("PRESS SPACE TO ASSEMBLE!"),CY-4*Scale,3.f+.12f*Pulse,FLinearColor(1,.73f+.12f*Pulse,.27));
+        Centered(P->bPhysicalControl?TEXT("Shake the box back and forth - keep the faces aligned."):TEXT("Bring this furniture home. Then align the next item."),CY+65*Scale,.8f,FLinearColor(.88,.92,.9));
+    }
     if(P->bPhysicalControl)
     {
         Text(P->ControllerStatus(),24*Scale,52*Scale,P->ControllerOnline()?FLinearColor(.5,1,.7):FLinearColor(1,.65,.3),.8f);
         Text(P->ReadyItem()>=0?TEXT("Aligned! Hold steady, then shake to restore."):TEXT("Turn a face to align the furniture. Tilt the box to look."),24*Scale,Canvas->SizeY-58*Scale,FLinearColor(.9,.85,.7),.85f);
-        Text(TEXT("ESC  Settings / Quit"),24*Scale,Canvas->SizeY-30*Scale,FLinearColor(.65,.72,.8),.75f);
+        Text(TEXT("F1  Tutorial   |   ESC  Menu"),24*Scale,Canvas->SizeY-30*Scale,FLinearColor(.65,.72,.8),.75f);
         return;
     }
     DrawRect(FLinearColor(.02,.03,.045,.88),Left-12*Scale,Top-10*Scale,904*Scale,102*Scale);
     for(int32 I=0;I<5;++I){const bool On=P->FaceEnabled(I);const float X=Left+I*112*Scale;DrawRect(P->FaceColor(I),X,Top-4*Scale,106*Scale,3*Scale);DrawRect(P->Selected==I?FLinearColor(.09,.32,.50,.95):FLinearColor(.07,.09,.12,.9),X,Top,106*Scale,42*Scale);Text(P->FaceName(I),X+7*Scale,Top+5*Scale,On?FLinearColor(.85,.92,1):FLinearColor(.3,.32,.35),.7f);Text(On?FString::Printf(TEXT("%.1f deg"),P->State.Turns[P->State.Stage][I]*90):TEXT("LOCKED"),X+7*Scale,Top+23*Scale,FLinearColor(.7,.75,.8),.7f);}
     const TCHAR* Buttons[]={TEXT("Q  -90"),TEXT("E  +90"),TEXT("SPACE  ASSEMBLE")};const float Xs[]={565,650,735};const float Widths[]={80,80,145};
     for(int32 I=0;I<3;++I){const bool Enabled=!P->Busy()&&(I<2||P->ReadyItem()>=0);DrawRect(Enabled?FLinearColor(.18,.28,.27,.95):FLinearColor(.07,.09,.12,.9),Left+Xs[I]*Scale,Top,Widths[I]*Scale,42*Scale);Text(Buttons[I],Left+(Xs[I]+7)*Scale,Top+14*Scale,Enabled?FLinearColor(.95,.86,.55):FLinearColor(.35,.38,.4),.72f);}
-    Text(TEXT("RMB look   |   H hint   |   Z undo   |   R reset   |   HOME center   |   ESC settings / quit"),Left,Top+58*Scale,FLinearColor(.65,.72,.8),.78f);
+    Text(TEXT("RMB look  |  H hint  |  Z undo  |  R reset  |  HOME center  |  F1 tutorial  |  ESC menu"),Left,Top+58*Scale,FLinearColor(.65,.72,.8),.78f);
 }
 bool AHallwayHUD::HandleClick(float X,float Y)
 {
@@ -118,11 +142,24 @@ bool AHallwayHUD::HandleClick(float X,float Y)
         int32 Width=0,Height=0;PC->GetViewportSize(Width,Height);
         if(Width<=0||Height<=0)return false;
         const float InputScale=FMath::Min(Width/1280.f,Height/720.f);
+        if(P->bTutorialOpen)
+        {
+            const float TX=(X-Width*.5f)/InputScale+520,TY=(Y-Height*.5f)/InputScale+270;
+            if(TY>=472&&TY<=516)
+            {
+                if(TX>=32&&TX<=242)P->OpenMenu();
+                else if(TX>=490&&TX<=668)P->TutorialPage=FMath::Max(0,P->TutorialPage-1);
+                else if(TX>=700&&TX<=1008){if(P->TutorialPage<2)++P->TutorialPage;else P->StartGame();}
+            }
+            return true;
+        }
         const float MX=(X-Width*.5f)/InputScale+260,MY=(Y-Height*.5f)/InputScale+190;
-        if(MX>=40&&MX<=480)for(int32 I=0;I<3;++I)if(MY>=115+58*I&&MY<=161+58*I)
+        if(MX>=40&&MX<=480)for(int32 I=0;I<(P->bSettingsOpen?3:4);++I)if(MY>=105+48*I&&MY<=147+48*I)
         {
             if(P->bSettingsOpen){if(I<2)P->SetPhysicalControl(I==1);else P->bSettingsOpen=false;}
-            else if(I==0)P->StartGame();else if(I==1)P->bSettingsOpen=true;
+            else if(I==0){if(P->bGameStarted)P->StartGame();else P->bTutorialOpen=true;}
+            else if(I==1)P->bSettingsOpen=true;
+            else if(I==2)P->bTutorialOpen=true;
             else UKismetSystemLibrary::QuitGame(this,PC,EQuitPreference::Quit,false);
             break;
         }
